@@ -1,0 +1,18 @@
+{
+  "name": "eps-calculator",
+  "version": "1.0.0",
+  "description": "Calculate basic and diluted EPS/APS under various financial scenarios",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.0.0",
+    "vite": "^4.0.0"
+  }
+}
