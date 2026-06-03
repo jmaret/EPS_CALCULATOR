@@ -51,15 +51,110 @@
 
         <div class="card-details">
           <details>
-            <summary>View Details</summary>
+            <summary>View Details & Calculations</summary>
             <div class="details-content">
-              <p><strong>Diluted Shares:</strong> {{ scenario.results.dilutedShares }}M</p>
-              <p><strong>Stock Options:</strong> {{ scenario.stockOptions.toFixed(2) }}M</p>
-              <p><strong>Option Price:</strong> ${{ scenario.optionPrice.toFixed(2) }}</p>
-              <p><strong>Stock Price:</strong> ${{ scenario.stockPrice.toFixed(2) }}</p>
-              <p v-if="scenario.convertibleBonds > 0"><strong>Convertible Bonds:</strong> {{ scenario.convertibleBonds.toFixed(2) }}M</p>
-              <p v-if="scenario.warrants > 0"><strong>Warrants:</strong> {{ scenario.warrants.toFixed(2) }}M</p>
-              <p v-if="scenario.restrictedStockUnits > 0"><strong>RSUs:</strong> {{ scenario.restrictedStockUnits.toFixed(2) }}M</p>
+              <div class="section">
+                <h4>Input Summary</h4>
+                <p><strong>Diluted Shares:</strong> {{ scenario.results.dilutedShares }}M</p>
+                <p><strong>Stock Options:</strong> {{ scenario.stockOptions.toFixed(2) }}M</p>
+                <p><strong>Option Price:</strong> ${{ scenario.optionPrice.toFixed(2) }}</p>
+                <p><strong>Stock Price:</strong> ${{ scenario.stockPrice.toFixed(2) }}</p>
+                <p v-if="scenario.convertibleBonds > 0"><strong>Convertible Bonds:</strong> {{ scenario.convertibleBonds.toFixed(2) }}M</p>
+                <p v-if="scenario.warrants > 0"><strong>Warrants:</strong> {{ scenario.warrants.toFixed(2) }}M</p>
+                <p v-if="scenario.restrictedStockUnits > 0"><strong>RSUs:</strong> {{ scenario.restrictedStockUnits.toFixed(2) }}M</p>
+              </div>
+
+              <div class="section">
+                <h4>Calculation Methodology</h4>
+                <div class="formula">
+                  <p><strong>Basic EPS Formula:</strong></p>
+                  <div class="code-block">
+                    Basic EPS = Net Income / Weighted Average Basic Shares Outstanding
+                  </div>
+                  <p class="calculation">
+                    = ${{ scenario.netIncome.toFixed(2) }}M / {{ scenario.basicShares.toFixed(2) }}M 
+                    = <strong>${{ scenario.results.basicEPS }}</strong>
+                  </p>
+                </div>
+
+                <div class="formula">
+                  <p><strong>Diluted EPS Formula:</strong></p>
+                  <div class="code-block">
+                    Diluted EPS = Net Income / Weighted Average Diluted Shares
+                  </div>
+                  <p class="calculation">
+                    = ${{ scenario.netIncome.toFixed(2) }}M / {{ scenario.results.dilutedShares }}M 
+                    = <strong>${{ scenario.results.dilutedEPS }}</strong>
+                  </p>
+                </div>
+
+                <div class="formula">
+                  <p><strong>Dilutive Shares Calculation:</strong></p>
+                  <div class="code-block">
+                    Diluted Shares = Basic Shares + Dilutive Securities
+                  </div>
+                  <p class="calculation">
+                    = {{ scenario.basicShares.toFixed(2) }} + {{ getOptionsDilution(scenario).toFixed(2) }} + {{ scenario.convertibleBonds.toFixed(2) }} + {{ scenario.warrants.toFixed(2) }} + {{ scenario.restrictedStockUnits.toFixed(2) }}
+                  </p>
+                  <p class="calculation">
+                    = <strong>{{ scenario.results.dilutedShares }}M</strong>
+                  </p>
+                </div>
+
+                <div v-if="scenario.stockOptions > 0 && scenario.optionPrice > 0 && scenario.stockPrice > 0" class="formula">
+                  <p><strong>Treasury Stock Method (Options):</strong></p>
+                  <p class="rule">Used to calculate the dilutive effect of stock options and warrants</p>
+                  <div class="code-block">
+                    Shares Repurchased = (Options × Exercise Price) / Current Stock Price
+                  </div>
+                  <p class="calculation">
+                    = ({{ scenario.stockOptions.toFixed(2) }}M × ${{ scenario.optionPrice.toFixed(2) }}) / ${{ scenario.stockPrice.toFixed(2) }}
+                  </p>
+                  <p class="calculation">
+                    = ${{ (scenario.stockOptions * scenario.optionPrice).toFixed(2) }}M / ${{ scenario.stockPrice.toFixed(2) }}
+                  </p>
+                  <p class="calculation">
+                    = {{ ((scenario.stockOptions * scenario.optionPrice) / scenario.stockPrice).toFixed(2) }}M (shares repurchased)
+                  </p>
+                  <div class="code-block">
+                    Net Dilutive Effect = Options Issued - Shares Repurchased
+                  </div>
+                  <p class="calculation">
+                    = {{ scenario.stockOptions.toFixed(2) }}M - {{ ((scenario.stockOptions * scenario.optionPrice) / scenario.stockPrice).toFixed(2) }}M
+                  </p>
+                  <p class="calculation">
+                    = <strong>{{ getOptionsDilution(scenario).toFixed(2) }}M</strong> net dilutive shares
+                  </p>
+                </div>
+              </div>
+
+              <div class="section">
+                <h4>Dilution Impact Metrics</h4>
+                <p><strong>Dilutive Impact:</strong> {{ scenario.results.dilutiveImpact }}%</p>
+                <p class="rule">Percentage increase in shares from dilutive securities</p>
+                <p class="calculation">
+                  = (({{ scenario.results.dilutedShares }} - {{ scenario.basicShares.toFixed(2) }}) / {{ scenario.basicShares.toFixed(2) }}) × 100
+                </p>
+
+                <p style="margin-top: 12px;"><strong>EPS Reduction:</strong> {{ scenario.results.epsReduction }}%</p>
+                <p class="rule">Percentage decrease in EPS due to dilution</p>
+                <p class="calculation">
+                  = ((${{ scenario.results.basicEPS }} - ${{ scenario.results.dilutedEPS }}) / ${{ scenario.results.basicEPS }}) × 100
+                </p>
+              </div>
+
+              <div class="section">
+                <h4>EPS Calculation Rules</h4>
+                <ul class="rules-list">
+                  <li><strong>Basic EPS:</strong> Only includes actual shares outstanding</li>
+                  <li><strong>Diluted EPS:</strong> Includes all potentially dilutive securities using the treasury stock method</li>
+                  <li><strong>Treasury Stock Method:</strong> Assumes proceeds from exercise are used to repurchase shares at current market price</li>
+                  <li><strong>Net Dilution:</strong> Only the net difference between issued and repurchased shares is counted</li>
+                  <li><strong>Convertible Securities:</strong> Included at full conversion ratio if dilutive</li>
+                  <li><strong>Warrants:</strong> Treated like options using the treasury stock method</li>
+                  <li><strong>RSUs:</strong> Counted as issued shares (assumed already vested)</li>
+                </ul>
+              </div>
             </div>
           </details>
         </div>
@@ -74,6 +169,16 @@ export default {
     scenarios: {
       type: Array,
       required: true
+    }
+  },
+  methods: {
+    getOptionsDilution(scenario) {
+      if (scenario.stockOptions > 0 && scenario.optionPrice > 0 && scenario.stockPrice > 0) {
+        const proceedsFromExercise = scenario.stockOptions * scenario.optionPrice
+        const sharesRepurchased = proceedsFromExercise / scenario.stockPrice
+        return scenario.stockOptions - sharesRepurchased
+      }
+      return 0
     }
   }
 }
@@ -242,6 +347,94 @@ export default {
   color: #555;
 }
 
+.section {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.section h4 {
+  color: #333;
+  margin: 0 0 12px 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.formula {
+  background: #f5f5f5;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border-left: 3px solid #667eea;
+}
+
+.formula p {
+  margin: 8px 0;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.code-block {
+  background: #e8e8f0;
+  padding: 10px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+  color: #333;
+  margin: 8px 0;
+  border-left: 2px solid #667eea;
+  overflow-x: auto;
+}
+
+.calculation {
+  font-size: 0.85rem;
+  color: #666;
+  background: #fafafa;
+  padding: 8px;
+  border-radius: 4px;
+  margin: 6px 0;
+  font-family: 'Courier New', monospace;
+  line-height: 1.4;
+}
+
+.calculation strong {
+  color: #667eea;
+  font-weight: 700;
+}
+
+.rule {
+  font-size: 0.85rem;
+  color: #888;
+  font-style: italic;
+  margin: 6px 0;
+}
+
+.rules-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.rules-list li {
+  padding: 10px;
+  margin: 8px 0;
+  background: #f9f9f9;
+  border-radius: 4px;
+  border-left: 3px solid #667eea;
+  font-size: 0.9rem;
+  color: #555;
+  line-height: 1.5;
+}
+
+.rules-list li strong {
+  color: #333;
+  font-weight: 600;
+}
+
 @media (max-width: 768px) {
   .scenarios-grid {
     grid-template-columns: 1fr;
@@ -249,6 +442,14 @@ export default {
 
   .results {
     grid-template-columns: 1fr;
+  }
+
+  .code-block {
+    font-size: 0.8rem;
+  }
+
+  .calculation {
+    font-size: 0.8rem;
   }
 }
 </style>
