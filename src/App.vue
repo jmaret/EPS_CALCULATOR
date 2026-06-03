@@ -1,7 +1,7 @@
 <template>
   <div class="app">
     <header class="header">
-      <h1>EPS & APS Calculator</h1>
+      <h1>EPS & Diluted EPS Calculator</h1>
       <p class="subtitle">Calculate Basic and Diluted Earnings Per Share</p>
     </header>
 
